@@ -1,6 +1,35 @@
 /**
- * Class representing the XChaCha20 encryption and decryption algorithm.
- * This class provides methods for encoding, encrypting, decrypting, and handling text and keys.
+ * The original XChaCha20 stream cipher in plain JavaScript, without WebAssembly.
+ *
+ * **It is not authenticated.** It can not detect changes to a ciphertext, and it only uses the first
+ * 32 characters of the secret key. Keep it for reading data written by older versions, and use
+ * `XChaCha20Poly1305` from `@rabbit-company/xchacha20/poly1305` for new data.
+ *
+ * @example Encrypt and decrypt a message
+ * ```ts
+ * import XChaCha20 from "@rabbit-company/xchacha20";
+ *
+ * const secretKey = "shXiepgJCYF1lTvGzdpRxgrNcvd@6y";
+ * const ciphertext = XChaCha20.encrypt("4d7f2a9c1e8b", secretKey);
+ * const plaintext = XChaCha20.decrypt(ciphertext, secretKey);
+ * ```
+ *
+ * @module
+ */
+/**
+ * The XChaCha20 stream cipher with a random 24 byte nonce stored next to every message.
+ *
+ * Use the static {@link XChaCha20.encrypt} and {@link XChaCha20.decrypt} methods. The instance members are
+ * the internal state of one operation.
+ *
+ * **Not authenticated:** a changed ciphertext decrypts to changed text without an error.
+ *
+ * @example
+ * ```ts
+ * import XChaCha20 from "@rabbit-company/xchacha20";
+ *
+ * const ciphertext = XChaCha20.encrypt("4d7f2a9c1e8b", "shXiepgJCYF1lTvGzdpRxgrNcvd@6y");
+ * ```
  */
 declare class XChaCha20 {
 	/**
@@ -166,10 +195,12 @@ declare class XChaCha20 {
 	 * @returns {string} The encrypted message, encoded in base64 format.
 	 *
 	 * @example
+	 * ```ts
 	 * const message = "Hello World!";
 	 * const secretKey = "shXiepgJCYF1lTvGzdpRxgrNcvd@6y";
 	 *
-	 * XChaCha20.encrypt(message, secretKey);
+	 * const ciphertext = XChaCha20.encrypt(message, secretKey);
+	 * ```
 	 */
 	static encrypt(message: string, secretKey: string): string;
 	/**
@@ -180,10 +211,12 @@ declare class XChaCha20 {
 	 * @returns {string} The decrypted plain text message.
 	 *
 	 * @example
-	 * const encryptedMessage = "JWTChRvDsMOnTcK4KCU+wpzCkF85wpgGeMKnDio8woHDlsOdJ8OKZSzDiinCv8O4aiDCrFN7K8KQQ8OkwowS";
+	 * ```ts
 	 * const secretKey = "shXiepgJCYF1lTvGzdpRxgrNcvd@6y";
+	 * const ciphertext = XChaCha20.encrypt("Hello World!", secretKey);
 	 *
-	 * XChaCha20.decrypt(encryptedMessage, secretKey);
+	 * const plaintext = XChaCha20.decrypt(ciphertext, secretKey); // "Hello World!"
+	 * ```
 	 */
 	static decrypt(message: string, secretKey: string): string;
 }

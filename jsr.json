@@ -1,8 +1,20 @@
 {
 	"name": "@rabbit-company/xchacha20",
-	"version": "2.3.0",
-	"exports": "./src/xchacha20.ts",
+	"version": "2.4.0",
+	"exports": {
+		".": "./src/xchacha20.ts",
+		"./poly1305": "./src/poly1305.ts"
+	},
 	"publish": {
-		"include": ["LICENSE", "README.md", "src/xchacha20.ts"]
+		"include": [
+			"LICENSE",
+			"README.md",
+			"src/xchacha20.ts",
+			"src/poly1305.ts",
+			"src/xchacha20poly1305.ts",
+			"src/xchacha20poly1305_wasm.js",
+			"src/xchacha20poly1305_wasm.d.ts",
+			"src/xchacha20poly1305_wasm_base64.ts"
+		]
 	}
 }

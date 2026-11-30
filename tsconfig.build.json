@@ -1,0 +1,7 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"types": []
+	},
+	"include": ["src/xchacha20.ts", "src/poly1305.ts", "src/xchacha20poly1305_wasm.d.ts"]
+}

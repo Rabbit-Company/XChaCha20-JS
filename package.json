@@ -1,21 +1,44 @@
 {
 	"name": "@rabbit-company/xchacha20",
-	"version": "2.3.0",
-	"description": "XChaCha20 encryption",
+	"version": "2.4.0",
 	"main": "./module/xchacha20.js",
-	"browser": "./module/xchacha20.js",
+	"types": "./module/xchacha20.d.ts",
+	"exports": {
+		".": {
+			"types": "./module/xchacha20.d.ts",
+			"default": "./module/xchacha20.js"
+		},
+		"./poly1305": {
+			"types": "./module/poly1305.d.ts",
+			"default": "./module/poly1305.js"
+		}
+	},
+	"typesVersions": {
+		"*": {
+			"poly1305": [
+				"./module/poly1305.d.ts"
+			]
+		}
+	},
+	"description": "XChaCha20-Poly1305 authenticated encryption and XChaCha20 for JavaScript",
 	"type": "module",
+	"sideEffects": false,
 	"homepage": "https://github.com/Rabbit-Company/XChaCha20-JS",
 	"funding": "https://rabbit-company.com/donation",
 	"author": "Rabbit Company <info@rabbit-company.com>",
 	"license": "MIT",
 	"private": false,
 	"scripts": {
-		"build": "bun run build.ts"
+		"build-rust": "cargo test && wasm-pack build --target web --out-name xchacha20poly1305_wasm --scope rabbit-company && bun embed-wasm.ts",
+		"build": "bun run build.ts",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit"
 	},
 	"files": [
 		"module/xchacha20.js",
-		"module/xchacha20.d.ts"
+		"module/xchacha20.d.ts",
+		"module/poly1305.js",
+		"module/poly1305.d.ts"
 	],
 	"repository": {
 		"type": "git",
@@ -30,17 +53,17 @@
 	},
 	"keywords": [
 		"xchacha20",
+		"xchacha20-poly1305",
+		"aead",
 		"password",
 		"encryption",
 		"decryption",
 		"security"
 	],
 	"devDependencies": {
-		"@types/bun": "^1.1.9",
-		"bun-plugin-dts": "^0.2.3",
-		"@rabbit-company/logger": "^4.0.0"
-	},
-	"peerDependencies": {
-		"typescript": "^5.6.2"
+		"@rabbit-company/logger": "^5.6.1",
+		"@types/bun": "^1.4.5",
+		"bun-plugin-dts": "^0.4.0",
+		"wasm-pack": "^0.15.1"
 	}
 }

@@ -1,74 +1,108 @@
 import XChaCha20 from "./xchacha20";
+import XChaCha20Poly1305 from "./poly1305";
 
-const text1Input = document.getElementById("text-1") as HTMLInputElement;
-const text2Input = document.getElementById("text-2") as HTMLInputElement;
-const secretKeyInput = document.getElementById("secretKey") as HTMLInputElement;
-const amountInput = document.getElementById("amount") as HTMLInputElement;
+const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Encrypt text
-document.getElementById("btn-encrypt")?.addEventListener("click", () => {
-	let textPlan = text1Input.value;
-	let secretKey = secretKeyInput.value;
+const aeadInput = element<HTMLTextAreaElement>("aead-input");
+const aeadOutput = element<HTMLTextAreaElement>("aead-output");
+const aeadKey = element<HTMLInputElement>("aead-key");
+const aeadData = element<HTMLInputElement>("aead-data");
+const aeadStatus = element<HTMLParagraphElement>("aead-status");
 
-	text2Input.value = XChaCha20.encrypt(textPlan, secretKey);
-});
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (text: string) => Uint8Array.from(atob(text.trim()), (character) => character.charCodeAt(0));
 
-// Decrypt text
-document.getElementById("btn-decrypt")?.addEventListener("click", () => {
-	let textEncrypted = text1Input.value;
-	let secretKey = secretKeyInput.value;
-
-	text2Input.value = XChaCha20.decrypt(textEncrypted, secretKey);
-});
-
-function generateRandomText(length: number) {
-	let result = "";
-	let charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-	for (let i = 0; i < length; i++) {
-		const randomIndex = Math.floor(Math.random() * charset.length);
-		result += charset.charAt(randomIndex);
-	}
-
-	return result;
+function key(): Uint8Array | null {
+	try {
+		const bytes = fromBase64(aeadKey.value);
+		if (bytes.length === XChaCha20Poly1305.KEY_LENGTH) return bytes;
+	} catch {}
+	aeadStatus.textContent = "The key must be 32 bytes in base64. Press Generate key.";
+	return null;
 }
 
-function calcT(timer: number) {
-	return Date.now() - timer;
+async function run(work: (key: Uint8Array) => Promise<string>, done: string): Promise<void> {
+	const secret = key();
+	if (!secret) return;
+	try {
+		aeadOutput.value = await work(secret);
+		aeadStatus.textContent = done;
+	} catch (error) {
+		aeadOutput.value = "";
+		aeadStatus.textContent = `Failed: ${error instanceof Error ? error.message : String(error)}`;
+	}
 }
 
-// Performance test
-document.getElementById("btn-start")?.addEventListener("click", () => {
-	let amount = parseInt(amountInput.value, 10);
-	if (amount < 1) amount = 1;
-	if (amount > 100000) amount = 100000;
-	const perf = document.getElementById("perf");
-	if (!perf) return;
-	let messages = [];
-	let encryptedMessages = [];
-	let decryptedMessages = [];
-	let secretKey = "lTmnm8G6X1ESDuVf1xnf2t1F4XpUZzZYfodPQQbprsx40k3n9d";
-	let timerStart = Date.now();
+aeadKey.value = toBase64(XChaCha20Poly1305.generateKey());
 
-	perf.innerText = "1. Performance test has started.\n";
+element("aead-generate").addEventListener("click", () => {
+	aeadKey.value = toBase64(XChaCha20Poly1305.generateKey());
+	aeadStatus.textContent = "New key generated.";
+});
 
-	let timer = Date.now();
-	for (let i = 0; i < amount; i++) {
-		messages[i] = generateRandomText(30);
+element("aead-encrypt").addEventListener(
+	"click",
+	() =>
+		void run(
+			(secret) => XChaCha20Poly1305.encrypt(aeadInput.value, secret, aeadData.value),
+			"Encrypted. Paste the result above and press Decrypt to get the text back.",
+		),
+);
+
+element("aead-decrypt").addEventListener(
+	"click",
+	() => void run((secret) => XChaCha20Poly1305.decrypt(aeadInput.value, secret, aeadData.value), "Decrypted and verified."),
+);
+
+element("aead-tamper").addEventListener("click", () => {
+	try {
+		const bytes = fromBase64(aeadOutput.value || aeadInput.value);
+		const index = Math.floor(Math.random() * bytes.length);
+		bytes[index]! ^= 1;
+		aeadInput.value = toBase64(bytes);
+		aeadStatus.textContent = `Changed one bit in byte ${index}. Press Decrypt to see it refused.`;
+	} catch {
+		aeadStatus.textContent = "Encrypt something first.";
 	}
-	perf.innerText += "2. " + amount + " random messages generated in " + calcT(timer) + " milliseconds.\n";
+});
 
-	timer = Date.now();
-	for (let i = 0; i < amount; i++) {
-		encryptedMessages[i] = XChaCha20.encrypt(messages[i], secretKey);
-	}
-	perf.innerText += "3. " + amount + " random messages encrypted in " + calcT(timer) + " milliseconds.\n";
+const text1Input = element<HTMLTextAreaElement>("text-1");
+const text2Input = element<HTMLTextAreaElement>("text-2");
+const secretKeyInput = element<HTMLInputElement>("secretKey");
 
-	timer = Date.now();
-	for (let i = 0; i < amount; i++) {
-		decryptedMessages[i] = XChaCha20.decrypt(encryptedMessages[i], secretKey);
-	}
-	perf.innerText += "4. " + amount + " random messages decrypted in " + calcT(timer) + " milliseconds.\n";
+element("btn-encrypt").addEventListener("click", () => {
+	text2Input.value = XChaCha20.encrypt(text1Input.value, secretKeyInput.value);
+});
 
-	perf.innerText += "5. Performance test has completed in " + calcT(timerStart) + " milliseconds.\n";
+element("btn-decrypt").addEventListener("click", () => {
+	text2Input.value = XChaCha20.decrypt(text1Input.value, secretKeyInput.value);
+});
+
+function randomText(length: number): string {
+	const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+	return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => charset.charAt(byte % charset.length)).join("");
+}
+
+async function timed(work: () => Promise<void> | void): Promise<number> {
+	const started = performance.now();
+	await work();
+	return Math.round(performance.now() - started);
+}
+
+element("btn-start").addEventListener("click", async () => {
+	const amount = Math.min(100_000, Math.max(1, parseInt(element<HTMLInputElement>("amount").value, 10) || 1));
+	const perf = element<HTMLParagraphElement>("perf");
+	const messages = Array.from({ length: amount }, () => randomText(30));
+	const legacyKey = "lTmnm8G6X1ESDuVf1xnf2t1F4XpUZzZYfodPQQbprsx40k3n9d";
+	const aead = XChaCha20Poly1305.generateKey();
+	let legacy: string[] = [];
+	let sealed: string[] = [];
+
+	perf.innerText = `Encrypting and decrypting ${amount} random messages of 30 characters.\n`;
+	await XChaCha20Poly1305.encrypt("", aead);
+
+	perf.innerText += `XChaCha20-Poly1305 encrypt: ${await timed(async () => void (sealed = await Promise.all(messages.map((message) => XChaCha20Poly1305.encrypt(message, aead)))))} ms\n`;
+	perf.innerText += `XChaCha20-Poly1305 decrypt: ${await timed(async () => void (await Promise.all(sealed.map((ciphertext) => XChaCha20Poly1305.decrypt(ciphertext, aead)))))} ms\n`;
+	perf.innerText += `XChaCha20 encrypt: ${await timed(() => void (legacy = messages.map((message) => XChaCha20.encrypt(message, legacyKey))))} ms\n`;
+	perf.innerText += `XChaCha20 decrypt: ${await timed(() => void legacy.map((ciphertext) => XChaCha20.decrypt(ciphertext, legacyKey)))} ms\n`;
 });

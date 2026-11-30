@@ -1,25 +1,42 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>XChaCha20-JS</title>
 	</head>
 	<body>
-		<h1><a href="https://github.com/Rabbit-Company/XChaCha20-JS" target="_blank">XChaCha20-JS</a></h1>
-		<textarea id="text-1" rows="10" cols="50"></textarea><br /><br />
-		<div class="buttons">
-			<input id="secretKey" type="password" placeholder="Secret Key" />
-			<button class="buttons" id="btn-encrypt">Encrypt</button>
-			<button class="buttons" id="btn-decrypt">Decrypt</button>
-		</div>
-		<br />
-		<textarea id="text-2" rows="10" cols="50" readonly></textarea><br />
+		<h1><a href="https://github.com/Rabbit-Company/XChaCha20-JS" target="_blank" rel="noopener">XChaCha20-JS</a></h1>
 
-		<h1>Performance Test</h1>
-		<div class="buttons">
-			<label for="amount">Number of executions:</label>
-			<input id="amount" type="number" min="1" max="100000" placeholder="Amount" value="1000" />
-			<button class="buttons" id="btn-start">Start</button>
-		</div>
+		<h2>XChaCha20-Poly1305</h2>
+		<p>Authenticated encryption. Any change to the ciphertext, the key or the associated data makes decryption fail.</p>
+		<textarea id="aead-input" rows="8" cols="60" placeholder="Text to encrypt, or a ciphertext to decrypt"></textarea><br /><br />
+		<label for="aead-key">Key (32 bytes, base64): </label>
+		<input id="aead-key" type="text" size="48" />
+		<button id="aead-generate">Generate key</button><br /><br />
+		<label for="aead-data">Associated data: </label>
+		<input id="aead-data" type="text" size="30" placeholder="Optional, for example a field name" /><br /><br />
+		<button id="aead-encrypt">Encrypt</button>
+		<button id="aead-decrypt">Decrypt</button>
+		<button id="aead-tamper">Tamper with one byte</button><br /><br />
+		<textarea id="aead-output" rows="8" cols="60" readonly></textarea>
+		<p id="aead-status"></p>
+
+		<h2>XChaCha20</h2>
+		<p>
+			<b>Not authenticated.</b> It does not detect changes to the ciphertext and only uses the first 32 characters of the key. Use it only to read data written
+			by older versions.
+		</p>
+		<textarea id="text-1" rows="8" cols="60"></textarea><br /><br />
+		<input id="secretKey" type="password" placeholder="Secret Key" />
+		<button id="btn-encrypt">Encrypt</button>
+		<button id="btn-decrypt">Decrypt</button><br /><br />
+		<textarea id="text-2" rows="8" cols="60" readonly></textarea>
+
+		<h2>Performance Test</h2>
+		<label for="amount">Number of executions: </label>
+		<input id="amount" type="number" min="1" max="100000" value="1000" />
+		<button id="btn-start">Start</button>
 		<p id="perf"></p>
 
 		<script type="module" src="index.js"></script>
